@@ -2,8 +2,6 @@
 
 A local cash ledger. One Go program, one SQLite file. Transactions, cash flow, and payees.
 
-The Java App Engine app and the Angular app under `cb2/` are the previous version. They are not how you run this.
-
 ## Requirements
 
 - Go 1.26 or newer (`go version`)
