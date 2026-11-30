@@ -1,0 +1,225 @@
+:root {
+  color-scheme: light;
+  --indigo: #3f51b5;
+  --ink: rgba(0, 0, 0, 0.87);
+  --muted: #757575;
+  --line: #e0e0e0;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--ink);
+  font-size: 15px;
+  background: #fafafa;
+}
+
+a { color: var(--indigo); }
+
+.toolbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: var(--indigo);
+  color: white;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  z-index: 2;
+  gap: 16px;
+}
+
+.app-title { font-size: 20px; line-height: 1.15; }
+.sub { display: block; font-size: 12px; font-weight: 300; }
+
+.spacer { flex: 1; }
+
+.metric { text-align: right; line-height: 1.2; }
+.metric small {
+  display: block;
+  font-size: 12px;
+  font-weight: 300;
+}
+
+.tabs {
+  position: fixed;
+  top: 64px;
+  left: 0;
+  right: 0;
+  height: 48px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: stretch;
+  z-index: 2;
+  padding: 0 8px;
+}
+
+.tabs a {
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  text-decoration: none;
+  color: var(--ink);
+  border-bottom: 2px solid transparent;
+}
+
+.tabs a.active {
+  color: var(--indigo);
+  border-bottom-color: var(--indigo);
+}
+
+main { padding: 128px 0 48px; }
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+
+.tools label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tools input {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid #c5cae9;
+  border-radius: 2px;
+}
+
+.btn, button.btn {
+  background: none;
+  border: none;
+  color: var(--indigo);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  padding: 8px 12px;
+}
+
+.inline { display: inline; }
+
+.notice, .problem { padding: 10px 16px; }
+.notice { background: #e8eaf6; color: #1a237e; }
+.problem { background: #fdecea; color: #b71c1c; }
+.flash { cursor: pointer; transition: opacity 0.25s ease; }
+.flash-out { opacity: 0; }
+
+.table-wrap { background: white; }
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+}
+
+th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+td {
+  height: 48px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.right { text-align: right; }
+.nowrap { white-space: nowrap; }
+
+tr.selected { background: rgb(144, 192, 215); color: white; }
+tr.selected a, tr.selected button.link { color: white; }
+tr.selected .memo { color: white; }
+
+.memo { color: #616161; font-size: 12px; margin-top: 2px; }
+
+.pill {
+  display: inline-block;
+  min-width: 1.2em;
+  padding: 0 4px;
+  border-radius: 2px;
+  font-weight: 700;
+  font-size: 12px;
+  text-align: center;
+  line-height: 1.4;
+  margin-right: 6px;
+  color: #212121;
+}
+
+.pill-i { background: #33cc00; color: white; }
+.pill-d { background: #ff9900; color: white; }
+.pill-s { background: #ffdd00; }
+.pill-f { background: #0099ff; color: white; }
+.pill-o { background: #00f5ff; }
+
+button.link {
+  background: none;
+  border: none;
+  color: var(--indigo);
+  font: inherit;
+  cursor: pointer;
+  padding: 0 6px;
+}
+
+.empty { padding: 24px 16px; color: var(--muted); }
+
+.card {
+  max-width: 440px;
+  margin: 16px;
+  padding: 8px 20px 20px;
+  background: white;
+  border: 1px solid var(--line);
+}
+
+.card h1 { font-size: 20px; font-weight: 500; }
+
+.card label {
+  display: block;
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.card input, .card select, .card textarea {
+  width: 100%;
+  font: inherit;
+  padding: 8px;
+  margin-top: 4px;
+  border: 1px solid #c5cae9;
+}
+
+.card .actions { margin-top: 18px; display: flex; gap: 8px; }
+
+.card button[type="submit"], .card .btn {
+  background: var(--indigo);
+  color: white;
+  border: none;
+  border-radius: 2px;
+  padding: 8px 16px;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.card .btn.secondary, .card a.secondary {
+  background: transparent;
+  color: var(--indigo);
+}

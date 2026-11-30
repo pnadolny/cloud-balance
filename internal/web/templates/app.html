@@ -1,0 +1,247 @@
+{{define "page"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cloud Balance</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="toolbar">
+    <div class="app-title">Cloud Balance<span class="sub">Local ledger</span></div>
+    <div class="spacer"></div>
+    {{if .ShowBefore}}
+    <div class="metric" title="Balance just before Income">{{.BalanceBefore}}<small>Balance before <span class="pill pill-i">I</span></small></div>
+    {{end}}
+    <div class="metric" title="Today's balance">{{.TodaysBalance}}<small>{{.Today}}</small></div>
+  </header>
+  <nav class="tabs">
+    <a href="/" class="{{if eq .Tab "transactions"}}active{{end}}">Transactions ({{.TxCount}})</a>
+    <a href="/cashflow" class="{{if eq .Tab "cash"}}active{{end}}">Cash Flow</a>
+    <a href="/payees" class="{{if eq .Tab "payees"}}active{{end}}">Payees ({{.PayeeCount}})</a>
+  </nav>
+  <main>
+    {{if .Notice}}<div class="notice flash" data-ms="2500">{{.Notice}}</div>{{end}}
+    {{if .Problem}}<div class="problem flash" data-ms="8000">{{.Problem}}</div>{{end}}
+
+    {{if eq .Kind "transactions"}}
+      {{if .Search}}
+      <form class="tools" method="get" action="/">
+        <input type="hidden" name="search" value="1">
+        <a class="btn" href="/">Close</a>
+        <label>Payee <input name="payee" value="{{.PayeeQuery}}" onchange="this.form.submit()"></label>
+        <label>Month <input type="month" name="month" value="{{.MonthQuery}}" onchange="this.form.submit()"></label>
+      </form>
+      {{else}}
+      <div class="tools">
+        <a class="btn" href="/transactions/new">Create</a>
+        <a class="btn" href="/?search=1">Search</a>
+        <form method="post" action="/transactions/copy-static" class="inline">
+          <button class="btn" type="submit">Copy <span class="pill pill-s">S</span> to {{.NextMonth}}</button>
+        </form>
+      </div>
+      {{end}}
+      {{if .Rows}}
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Payee</th>
+              <th>Amount</th>
+              <th>Balance</th>
+              <th class="right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Rows}}
+            <tr class="{{if .IsToday}}selected{{end}}">
+              <td>{{.Date}}</td>
+              <td><span class="pill pill-{{.Type}}">{{.TypeLabel}}</span>{{.Payee}}{{if .Memo}}<div class="memo">{{.Memo}}</div>{{end}}</td>
+              <td>{{.Amount}}</td>
+              <td>{{.Balance}}</td>
+              <td class="right nowrap">
+                <a href="/transactions/{{.ID}}/edit">Edit</a>
+                <a href="/transactions/{{.ID}}/delete">Delete</a>
+                <form method="post" action="/transactions/{{.ID}}/copy" class="inline"><button class="link" type="submit">Copy</button></form>
+                <form method="post" action="/transactions/{{.ID}}/copy-next" class="inline"><button class="link" type="submit">+1</button></form>
+              </td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <p class="empty">{{.Empty}}</p>
+      {{end}}
+    {{end}}
+
+    {{if eq .Kind "cash"}}
+      {{if .Months}}
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th><span class="pill pill-i">I</span> Income</th>
+              <th><span class="pill pill-s">S</span> Static</th>
+              <th><span class="pill pill-d">D</span> Discretionary</th>
+              <th><span class="pill pill-f">F</span> Future</th>
+              <th><span class="pill pill-o">O</span> Other</th>
+              <th>Cash Flow</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .Months}}
+            <tr class="{{if .Current}}selected{{end}}">
+              <td>{{.Label}}</td>
+              <td>{{.Income}}</td>
+              <td>{{.Static}}</td>
+              <td>{{.Discretionary}}</td>
+              <td>{{.Future}}</td>
+              <td>{{.Other}}</td>
+              <td>{{.Total}}</td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <p class="empty">No transactions yet.</p>
+      {{end}}
+    {{end}}
+
+    {{if eq .Kind "payees"}}
+      <div class="tools">
+        <a class="btn" href="/payees/new">Create</a>
+      </div>
+      {{if .PayeeRows}}
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>{{.MonthName}}</th>
+              <th>Total</th>
+              <th class="right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .PayeeRows}}
+            <tr>
+              <td><span class="pill pill-{{.Type}}">{{.TypeLabel}}</span>{{.Name}}</td>
+              <td>{{.ThisMonth}}</td>
+              <td>{{.Total}}</td>
+              <td class="right nowrap">
+                <a href="/payees/edit?name={{.Name}}">Edit</a>
+                <a href="/payees/delete?name={{.Name}}">Delete</a>
+              </td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else}}
+      <p class="empty">No payees yet.</p>
+      {{end}}
+    {{end}}
+
+    {{if eq .Kind "txform"}}
+      <form class="card" method="post" action="{{.Form.Action}}">
+        <h1>{{.Form.Title}}</h1>
+        {{if .Form.Error}}<p class="problem">{{.Form.Error}}</p>{{end}}
+        <label>Amount
+          <input name="amount" inputmode="decimal" required value="{{.Form.Amount}}" placeholder="0.00">
+        </label>
+        <label>Date
+          <input type="date" name="date" required value="{{.Form.Date}}">
+        </label>
+        {{if .Form.Editing}}
+        <label>Payee
+          <input value="{{.Form.Payee}}" readonly>
+        </label>
+        {{else}}
+        <label>Payee
+          <select name="payee" required>
+            <option value="">Choose a payee</option>
+            {{range .Form.Options}}
+            <option value="{{.Name}}" {{if eq .Name $.Form.Payee}}selected{{end}}>{{.Name}}</option>
+            {{end}}
+          </select>
+        </label>
+        {{if not .Form.Options}}<p class="empty">Create a payee first.</p>{{end}}
+        {{end}}
+        <label>Memo
+          <input name="memo" value="{{.Form.Memo}}">
+        </label>
+        <div class="actions">
+          <button type="submit">Save</button>
+          <a class="btn secondary" href="/">Cancel</a>
+        </div>
+      </form>
+    {{end}}
+
+    {{if eq .Kind "payeeform"}}
+      <form class="card" method="post" action="{{.PayeeForm.Action}}">
+        <h1>{{.PayeeForm.Title}}</h1>
+        {{if .PayeeForm.Error}}<p class="problem">{{.PayeeForm.Error}}</p>{{end}}
+        <label>Payee name
+          <input name="name" required value="{{.PayeeForm.Name}}" {{if .PayeeForm.Editing}}readonly{{end}}>
+        </label>
+        <label>Type
+          <select name="type" required>
+            <option value="">Choose a type</option>
+            <option value="i" {{if eq .PayeeForm.Type "i"}}selected{{end}}>Income</option>
+            <option value="s" {{if eq .PayeeForm.Type "s"}}selected{{end}}>Static</option>
+            <option value="d" {{if eq .PayeeForm.Type "d"}}selected{{end}}>Discretionary</option>
+            <option value="f" {{if eq .PayeeForm.Type "f"}}selected{{end}}>Future</option>
+            <option value="o" {{if eq .PayeeForm.Type "o"}}selected{{end}}>Other</option>
+          </select>
+        </label>
+        <div class="actions">
+          <button type="submit">Save</button>
+          <a class="btn secondary" href="/payees">Cancel</a>
+        </div>
+      </form>
+    {{end}}
+
+    {{if eq .Kind "confirm"}}
+      <form class="card" method="post" action="{{.Confirm.Action}}">
+        <h1>{{.Confirm.Prompt}}</h1>
+        {{if .Confirm.Name}}<input type="hidden" name="name" value="{{.Confirm.Name}}">{{end}}
+        <div class="actions">
+          <button type="submit">Yes</button>
+          <a class="btn secondary" href="{{.Confirm.Back}}">No</a>
+        </div>
+      </form>
+    {{end}}
+  </main>
+  {{if or .Notice .Problem}}
+  <script>
+  (function () {
+    var url = new URL(location.href);
+    url.searchParams.delete("notice");
+    url.searchParams.delete("err");
+    history.replaceState(null, "", url.pathname + url.search + url.hash);
+    var nodes = document.querySelectorAll(".flash");
+    function hide(el) {
+      el.classList.add("flash-out");
+      setTimeout(function () { el.remove(); }, 250);
+    }
+    for (var i = 0; i < nodes.length; i++) {
+      (function (el) {
+        var ms = Number(el.getAttribute("data-ms")) || 2500;
+        var timer = setTimeout(function () { hide(el); }, ms);
+        el.addEventListener("click", function () {
+          clearTimeout(timer);
+          hide(el);
+        });
+      })(nodes[i]);
+    }
+  })();
+  </script>
+  {{end}}
+</body>
+</html>
+{{end}}
