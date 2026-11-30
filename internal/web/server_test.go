@@ -75,7 +75,7 @@ func TestLedgerScreens(t *testing.T) {
 	post(t, ts.URL, "/transactions", url.Values{"payee": {"Paycheck"}, "amount": {"2000"}, "date": {"2026-04-01"}})
 
 	home := get(t, ts.URL+"/")
-	for _, want := range []string{"$1,600.00", "$1,575.00", "03/15/2026", "march rent", "Transactions (4)"} {
+	for _, want := range []string{"$1,600.00", "$1,575.00", "03/15/2026", "march rent", "Transactions (4)", `class="amount-pos">$2,000.00`, `class="amount-neg">-$400.00`} {
 		if !strings.Contains(home, want) {
 			t.Errorf("home missing %q", want)
 		}
@@ -159,7 +159,7 @@ func rowBalance(page, date string) string {
 		return ""
 	}
 	chunk = chunk[:end]
-	const marker = "<td>"
+	const marker = "<td"
 	var cells []string
 	rest := chunk
 	for {
@@ -168,6 +168,11 @@ func rowBalance(page, date string) string {
 			break
 		}
 		rest = rest[j+len(marker):]
+		gt := strings.Index(rest, ">")
+		if gt < 0 {
+			break
+		}
+		rest = rest[gt+1:]
 		k := strings.Index(rest, "</td>")
 		if k < 0 {
 			break

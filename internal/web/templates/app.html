@@ -59,7 +59,7 @@
             <tr class="{{if .IsToday}}selected{{end}}">
               <td>{{.Date}}</td>
               <td><span class="pill pill-{{.Type}}">{{.TypeLabel}}</span>{{.Payee}}{{if .Memo}}<div class="memo">{{.Memo}}</div>{{end}}</td>
-              <td>{{.Amount}}</td>
+              <td class="{{.AmountClass}}">{{.Amount}}</td>
               <td>{{.Balance}}</td>
               <td class="right nowrap">
                 <a href="/transactions/{{.ID}}/edit">Edit</a>

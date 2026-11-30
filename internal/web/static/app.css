@@ -142,6 +142,9 @@ td {
   vertical-align: middle;
 }
 
+td.amount-pos { color: #1b7f2a; }
+td.amount-neg { color: #c62828; }
+
 .right { text-align: right; }
 .nowrap { white-space: nowrap; }
 
@@ -177,6 +180,7 @@ button.link {
   font: inherit;
   cursor: pointer;
   padding: 0 6px;
+  text-decoration: underline;
 }
 
 .empty { padding: 24px 16px; color: var(--muted); }

@@ -69,16 +69,17 @@ func (s *Server) Handler() http.Handler {
 }
 
 type txRow struct {
-	ID        int64
-	Date      string
-	ISO       string
-	Payee     string
-	Type      string
-	TypeLabel string
-	Amount    string
-	Balance   string
-	Memo      string
-	IsToday   bool
+	ID          int64
+	Date        string
+	ISO         string
+	Payee       string
+	Type        string
+	TypeLabel   string
+	Amount      string
+	AmountClass string
+	Balance     string
+	Memo        string
+	IsToday     bool
 }
 
 type monthRow struct {
@@ -260,20 +261,31 @@ func (s *Server) transactions(w http.ResponseWriter, r *http.Request) {
 	s.render(w, data)
 }
 
+func amountClass(cents int64) string {
+	if cents > 0 {
+		return "amount-pos"
+	}
+	if cents < 0 {
+		return "amount-neg"
+	}
+	return ""
+}
+
 func txRows(view ledger.View) []txRow {
 	rows := make([]txRow, len(view.Rows))
 	for i, row := range view.Rows {
 		rows[i] = txRow{
-			ID:        row.ID,
-			Date:      row.Date.Format("01/02/2006"),
-			ISO:       row.Date.Format("2006-01-02"),
-			Payee:     row.Payee,
-			Type:      row.Type,
-			TypeLabel: strings.ToUpper(row.Type),
-			Amount:    money.FormatUSD(row.Amount),
-			Balance:   money.FormatUSD(row.Balance),
-			Memo:      row.Memo,
-			IsToday:   row.IsToday,
+			ID:          row.ID,
+			Date:        row.Date.Format("01/02/2006"),
+			ISO:         row.Date.Format("2006-01-02"),
+			Payee:       row.Payee,
+			Type:        row.Type,
+			TypeLabel:   strings.ToUpper(row.Type),
+			Amount:      money.FormatUSD(row.Amount),
+			AmountClass: amountClass(row.Amount),
+			Balance:     money.FormatUSD(row.Balance),
+			Memo:        row.Memo,
+			IsToday:     row.IsToday,
 		}
 	}
 	return rows
