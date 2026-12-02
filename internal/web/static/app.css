@@ -227,3 +227,49 @@ button.link {
   background: transparent;
   color: var(--indigo);
 }
+
+.graph-dialog {
+  border: none;
+  padding: 16px 18px 18px;
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+}
+
+.graph-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.graph-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 4px;
+}
+
+.graph-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.graph-note {
+  min-height: 1.2em;
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.graph-dialog svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.graph-dialog .empty { padding: 32px 0; }

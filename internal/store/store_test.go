@@ -3,6 +3,7 @@ package store
 import (
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -56,6 +57,50 @@ func TestPayeeAndTransactionCRUD(t *testing.T) {
 	}
 	if err := s.DeletePayee("Rent"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestDeleteUnusedPayees(t *testing.T) {
+	s := openTest(t)
+	for _, p := range []Payee{{Name: "Rent", Type: "s"}, {Name: "Old", Type: "o"}, {Name: "Gone", Type: "d"}} {
+		if err := s.CreatePayee(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.CreateTransaction(Transaction{Payee: "Rent", Date: d(2026, 3, 1), Amount: -1}); err != nil {
+		t.Fatal(err)
+	}
+	unused, err := s.UnusedPayees()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(unused, ",") != "Gone,Old" {
+		t.Fatalf("unused = %v", unused)
+	}
+	deleted, err := s.DeleteUnusedPayees()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(deleted, ",") != "Gone,Old" {
+		t.Fatalf("deleted = %v", deleted)
+	}
+	left, err := s.ListPayees()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(left) != 1 || left[0].Name != "Rent" {
+		t.Fatalf("payees = %+v", left)
+	}
+	txs, err := s.ListTransactions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(txs) != 1 || txs[0].Payee != "Rent" {
+		t.Fatalf("transactions = %+v", txs)
+	}
+	again, err := s.DeleteUnusedPayees()
+	if err != nil || len(again) != 0 {
+		t.Fatalf("second delete = %v, %v", again, err)
 	}
 }
 

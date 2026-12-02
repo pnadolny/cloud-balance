@@ -99,8 +99,17 @@ func TestLedgerScreens(t *testing.T) {
 	}
 
 	payees := get(t, ts.URL+"/payees")
-	if !strings.Contains(payees, "Rent") || !strings.Contains(payees, "-$400.00") {
+	if !strings.Contains(payees, "Rent") || !strings.Contains(payees, "-$400.00") || !strings.Contains(payees, ">Graph<") {
 		t.Fatalf("payees:\n%s", payees)
+	}
+	if !strings.Contains(payees, `"Rent":[{"label":"Mar 2026","cents":-40000,"count":1}]`) {
+		t.Fatalf("rent history:\n%s", payees)
+	}
+	if !strings.Contains(payees, `"Paycheck":[{"label":"Mar 2026","cents":200000,"count":1},{"label":"Apr 2026","cents":200000,"count":1}]`) {
+		t.Fatalf("paycheck history:\n%s", payees)
+	}
+	if !strings.Contains(get(t, ts.URL+"/static/payee-graph.js"), "showModal") {
+		t.Fatal("graph script")
 	}
 
 	blocked := post(t, ts.URL, "/payees/delete", url.Values{"name": {"Rent"}})
@@ -145,6 +154,32 @@ func TestLedgerScreens(t *testing.T) {
 	}
 	if !strings.Contains(deleted, "Paycheck") {
 		t.Fatalf("payees page:\n%s", deleted)
+	}
+}
+
+func TestPayeeHistories(t *testing.T) {
+	txs := []store.Transaction{
+		{Payee: "Rent", Date: time.Date(2026, 1, 10, 15, 0, 0, 0, time.Local), Amount: -100},
+		{Payee: "Rent", Date: time.Date(2026, 3, 10, 0, 0, 0, 0, time.UTC), Amount: -250},
+		{Payee: "Rent", Date: time.Date(2026, 3, 20, 0, 0, 0, 0, time.UTC), Amount: -50},
+		{Payee: "Pay", Date: time.Date(2025, 12, 1, 0, 0, 0, 0, time.UTC), Amount: 10},
+	}
+	h := payeeHistories(txs)
+	rent := h["Rent"]
+	if len(rent) != 3 {
+		t.Fatalf("len = %d", len(rent))
+	}
+	if rent[0].Label != "Jan 2026" || rent[0].Cents != -100 || rent[0].Count != 1 {
+		t.Fatalf("jan: %+v", rent[0])
+	}
+	if rent[1].Label != "Feb 2026" || rent[1].Cents != 0 || rent[1].Count != 0 {
+		t.Fatalf("feb: %+v", rent[1])
+	}
+	if rent[2].Label != "Mar 2026" || rent[2].Cents != -300 || rent[2].Count != 2 {
+		t.Fatalf("mar: %+v", rent[2])
+	}
+	if len(h["Pay"]) != 1 || h["Pay"][0].Label != "Dec 2025" || h["Nobody"] != nil {
+		t.Fatalf("pay: %+v", h["Pay"])
 	}
 }
 

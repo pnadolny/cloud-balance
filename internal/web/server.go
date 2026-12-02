@@ -149,6 +149,7 @@ type viewData struct {
 	Rows          []txRow
 	Months        []monthRow
 	PayeeRows     []payeeRow
+	PayeeHistory  map[string][]historyPoint
 	Form          txForm
 	PayeeForm     payeeForm
 	Confirm       confirm
@@ -338,7 +339,84 @@ func (s *Server) payees(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data.PayeeRows = payeeTotals(ld.Payees, ld.Txs, ld.Today)
+	data.PayeeHistory = payeeHistories(ld.Txs)
 	s.render(w, data)
+}
+
+// historyPoint is one month in a payee graph. Cents and Count are zero when
+// that month falls between the first and last transaction but has none.
+type historyPoint struct {
+	Label string `json:"label"`
+	Cents int64  `json:"cents"`
+	Count int    `json:"count"`
+}
+
+type yearMonth struct {
+	y int
+	m time.Month
+}
+
+func (a yearMonth) before(b yearMonth) bool {
+	return a.y < b.y || (a.y == b.y && a.m < b.m)
+}
+
+func (a yearMonth) next() yearMonth {
+	if a.m == 12 {
+		return yearMonth{a.y + 1, 1}
+	}
+	return yearMonth{a.y, a.m + 1}
+}
+
+// payeeHistories buckets each payee by calendar month.
+// The series runs from that payee's first transaction month through its last.
+// Months in between with no activity stay in the series as zero.
+func payeeHistories(txs []store.Transaction) map[string][]historyPoint {
+	type bucket struct {
+		cents int64
+		count int
+	}
+	by := map[string]map[yearMonth]bucket{}
+	first := map[string]yearMonth{}
+	last := map[string]yearMonth{}
+	for _, t := range txs {
+		d := ledger.Civil(t.Date)
+		k := yearMonth{d.Year(), d.Month()}
+		months := by[t.Payee]
+		if months == nil {
+			months = map[yearMonth]bucket{}
+			by[t.Payee] = months
+			first[t.Payee] = k
+			last[t.Payee] = k
+		}
+		b := months[k]
+		b.cents += t.Amount
+		b.count++
+		months[k] = b
+		if k.before(first[t.Payee]) {
+			first[t.Payee] = k
+		}
+		if last[t.Payee].before(k) {
+			last[t.Payee] = k
+		}
+	}
+	out := make(map[string][]historyPoint, len(by))
+	for name, months := range by {
+		start, end := first[name], last[name]
+		pts := make([]historyPoint, 0, 16)
+		for k, n := start, 0; n < 600; k, n = k.next(), n+1 {
+			b := months[k]
+			pts = append(pts, historyPoint{
+				Label: time.Date(k.y, k.m, 1, 0, 0, 0, 0, time.UTC).Format("Jan 2006"),
+				Cents: b.cents,
+				Count: b.count,
+			})
+			if k == end {
+				break
+			}
+		}
+		out[name] = pts
+	}
+	return out
 }
 
 func payeeTotals(payees []store.Payee, txs []store.Transaction, today time.Time) []payeeRow {

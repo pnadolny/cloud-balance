@@ -173,6 +173,76 @@ func (s *Store) UpdatePayee(name, typ, description string) error {
 	return nil
 }
 
+// UnusedPayees returns payee names that have no transactions, ordered by name.
+func (s *Store) UnusedPayees() ([]string, error) {
+	return unusedPayeeNames(s.db)
+}
+
+// DeleteUnusedPayees removes payees that have no transactions.
+// The returned names are the ones removed, ordered by name.
+func (s *Store) DeleteUnusedPayees() ([]string, error) {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	names, err := unusedPayeeNames(tx)
+	if err != nil {
+		return nil, err
+	}
+	if len(names) == 0 {
+		if err := tx.Commit(); err != nil {
+			return nil, err
+		}
+		return nil, nil
+	}
+	res, err := tx.Exec(`
+		DELETE FROM payees
+		WHERE NOT EXISTS (
+			SELECT 1 FROM transactions t WHERE t.payee = payees.name
+		)`)
+	if err != nil {
+		return nil, err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return nil, err
+	}
+	if int(n) != len(names) {
+		return nil, fmt.Errorf("deleted %d unused payees, expected %d", n, len(names))
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return names, nil
+}
+
+type rower interface {
+	Query(string, ...any) (*sql.Rows, error)
+}
+
+func unusedPayeeNames(q rower) ([]string, error) {
+	rows, err := q.Query(`
+		SELECT name FROM payees p
+		WHERE NOT EXISTS (
+			SELECT 1 FROM transactions t WHERE t.payee = p.name
+		)
+		ORDER BY name COLLATE NOCASE`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var names []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		names = append(names, name)
+	}
+	return names, rows.Err()
+}
+
 // DeletePayee refuses when any transaction still uses the name.
 func (s *Store) DeletePayee(name string) error {
 	var n int

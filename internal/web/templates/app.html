@@ -134,6 +134,7 @@
               <td>{{.ThisMonth}}</td>
               <td>{{.Total}}</td>
               <td class="right nowrap">
+                <button type="button" class="link payee-graph" data-payee="{{.Name}}">Graph</button>
                 <a href="/payees/edit?name={{.Name}}">Edit</a>
                 <a href="/payees/delete?name={{.Name}}">Delete</a>
               </td>
@@ -145,6 +146,16 @@
       {{else}}
       <p class="empty">No payees yet.</p>
       {{end}}
+      <dialog id="payee-graph" class="graph-dialog" aria-labelledby="payee-graph-title">
+        <form method="dialog" class="graph-head">
+          <h2 id="payee-graph-title"></h2>
+          <button type="submit" class="link">Close</button>
+        </form>
+        <p id="payee-graph-note" class="graph-note"></p>
+        <div id="payee-graph-mount"></div>
+      </dialog>
+      <script type="application/json" id="payee-history">{{.PayeeHistory}}</script>
+      <script src="/static/payee-graph.js"></script>
     {{end}}
 
     {{if eq .Kind "txform"}}
