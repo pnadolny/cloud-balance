@@ -30,6 +30,6 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	log.Printf("Cloud Balance at http://%s", *addr)
+	log.Printf("Cash Book at http://%s", *addr)
 	log.Fatal(http.ListenAndServe(*addr, srv.Handler()))
 }
