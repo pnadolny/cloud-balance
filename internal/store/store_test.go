@@ -188,38 +188,3 @@ func TestUndefinedMemoIsBlank(t *testing.T) {
 		t.Fatalf("%+v", rows)
 	}
 }
-
-func TestImportKeepsIDsAndRefusesASecondTime(t *testing.T) {
-	s := openTest(t)
-	err := s.Import(
-		[]Payee{{Name: "Rent", Type: "s", Description: "apt"}},
-		[]Transaction{{ID: 42, Payee: "Rent", Date: d(2014, 5, 2), Amount: -150050, Memo: "first"}},
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	got, err := s.GetTransaction(42)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Memo != "first" || got.Amount != -150050 {
-		t.Fatalf("%+v", got)
-	}
-	sum, err := s.Summary()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if sum.Payees != 1 || sum.Transactions != 1 || sum.Cents != -150050 || sum.Min != "2014-05-02" || sum.Max != "2014-05-02" {
-		t.Fatalf("summary = %+v", sum)
-	}
-	id, err := s.CreateTransaction(Transaction{Payee: "Rent", Date: d(2014, 6, 2), Amount: -1})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if id <= 42 {
-		t.Fatalf("new id %d collided with imported id", id)
-	}
-	if err := s.Import(nil, nil); !errors.Is(err, ErrNotEmpty) {
-		t.Fatalf("second import: %v", err)
-	}
-}

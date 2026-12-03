@@ -19,7 +19,6 @@ var (
 	ErrNotFound = errors.New("not found")
 	ErrExists   = errors.New("payee already exists")
 	ErrInUse    = errors.New("cannot delete as there are transactions associated with this payee")
-	ErrNotEmpty = errors.New("database already has payees or transactions")
 )
 
 const schema = `
@@ -58,15 +57,6 @@ type Transaction struct {
 	Date   time.Time
 	Amount int64
 	Memo   string
-}
-
-// Summary is the written ledger, used to check an import.
-type Summary struct {
-	Payees       int
-	Transactions int
-	Cents        int64
-	Min          string
-	Max          string
 }
 
 // Store is one SQLite file.
@@ -434,61 +424,6 @@ func (s *Store) CopyStaticForward(today time.Time) (int, error) {
 		return 0, err
 	}
 	return len(copies), nil
-}
-
-// Import writes a full ledger into an empty database. Transaction ids are kept.
-func (s *Store) Import(payees []Payee, txs []Transaction) error {
-	tx, err := s.db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	var payeeN, txN int
-	if err := tx.QueryRow(`SELECT COUNT(*) FROM payees`).Scan(&payeeN); err != nil {
-		return err
-	}
-	if err := tx.QueryRow(`SELECT COUNT(*) FROM transactions`).Scan(&txN); err != nil {
-		return err
-	}
-	if payeeN+txN > 0 {
-		return ErrNotEmpty
-	}
-	for _, p := range payees {
-		if _, err := tx.Exec(
-			`INSERT INTO payees (name, type, description) VALUES (?, ?, ?)`,
-			p.Name, p.Type, p.Description,
-		); err != nil {
-			return fmt.Errorf("payee %q: %w", p.Name, err)
-		}
-	}
-	for _, t := range txs {
-		if t.ID <= 0 {
-			return fmt.Errorf("transaction id must be positive")
-		}
-		if _, err := tx.Exec(
-			`INSERT INTO transactions (id, payee, date, amount, memo) VALUES (?, ?, ?, ?, ?)`,
-			t.ID, t.Payee, t.Date.Format("2006-01-02"), t.Amount, cleanMemo(t.Memo),
-		); err != nil {
-			return fmt.Errorf("transaction %d: %w", t.ID, err)
-		}
-	}
-	return tx.Commit()
-}
-
-// Summary counts what was written.
-func (s *Store) Summary() (Summary, error) {
-	var sum Summary
-	var min, max sql.NullString
-	if err := s.db.QueryRow(`SELECT COUNT(*) FROM payees`).Scan(&sum.Payees); err != nil {
-		return Summary{}, err
-	}
-	err := s.db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(amount), 0), MIN(date), MAX(date) FROM transactions`).
-		Scan(&sum.Transactions, &sum.Cents, &min, &max)
-	if err != nil {
-		return Summary{}, err
-	}
-	sum.Min, sum.Max = min.String, max.String
-	return sum, nil
 }
 
 func toLedger(txs []Transaction) []ledger.Tx {
